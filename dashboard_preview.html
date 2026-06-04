@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart City - Pro 3D Animation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #0f172a; color: white; margin: 0; overflow: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 1.5rem; }
+        .emergency-alert { animation: pulse-red 1s infinite; }
+        @keyframes pulse-red { 0%, 100% { background-color: rgba(220, 38, 38, 0.4); } 50% { background-color: rgba(220, 38, 38, 0.8); } }
+        #canvas-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; }
+        .hud-panel { position: absolute; padding: 1rem; pointer-events: auto; transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="p-0 m-0 h-screen overflow-hidden">
+
+    <div id="canvas-container"></div>
+
+    <div class="absolute top-6 left-1/2 -translate-x-1/2 z-10 text-center pointer-events-none">
+        <h1 class="text-3xl font-black tracking-tighter bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent drop-shadow-lg">
+            URBAN AI: 3D PHOTO-ANIMATION
+        </h1>
+        <p class="text-slate-300 text-xs uppercase tracking-widest font-bold opacity-80">Single-Lane Priority • 3D Composite Meshes • Precision Stop</p>
+    </div>
+
+    <!-- CORNER HUDS -->
+    <div id="hud-North" class="hud-panel top-6 left-6 glass w-40">
+        <div class="flex justify-between items-start">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">North Lane</span>
+            <span id="status-North" class="text-[9px] font-bold px-1 rounded bg-red-500/20 text-red-400">RED</span>
+        </div>
+        <div class="text-2xl font-black mt-1"><span id="pts-North">0</span> <span class="text-xs text-slate-500 font-normal">pts</span></div>
+        <div class="text-[10px] text-blue-400 font-mono" id="timer-North">0s</div>
+    </div>
+
+    <div id="hud-South" class="hud-panel top-6 right-6 glass w-40 text-right">
+        <div class="flex justify-between items-start flex-row-reverse">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">South Lane</span>
+            <span id="status-South" class="text-[9px] font-bold px-1 rounded bg-red-500/20 text-red-400">RED</span>
+        </div>
+        <div class="text-2xl font-black mt-1"><span id="pts-South">0</span> <span class="text-xs text-slate-500 font-normal">pts</span></div>
+        <div class="text-[10px] text-blue-400 font-mono" id="timer-South">0s</div>
+    </div>
+
+    <div id="hud-East" class="hud-panel bottom-32 left-6 glass w-40">
+        <div class="flex justify-between items-start">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">East Lane</span>
+            <span id="status-East" class="text-[9px] font-bold px-1 rounded bg-red-500/20 text-red-400">RED</span>
+        </div>
+        <div class="text-2xl font-black mt-1"><span id="pts-East">0</span> <span class="text-xs text-slate-500 font-normal">pts</span></div>
+        <div class="text-[10px] text-blue-400 font-mono" id="timer-East">0s</div>
+    </div>
+
+    <div id="hud-West" class="hud-panel bottom-32 right-6 glass w-40 text-right">
+        <div class="flex justify-between items-start flex-row-reverse">
+            <span class="text-[10px] font-bold text-slate-400 uppercase">West Lane</span>
+            <span id="status-West" class="text-[9px] font-bold px-1 rounded bg-red-500/20 text-red-400">RED</span>
+        </div>
+        <div class="text-2xl font-black mt-1"><span id="pts-West">0</span> <span class="text-xs text-slate-500 font-normal">pts</span></div>
+        <div class="text-[10px] text-blue-400 font-mono" id="timer-West">0s</div>
+    </div>
+
+    <div class="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 w-full max-w-2xl pointer-events-auto">
+        <div id="emergency-banner" class="hidden mb-4 p-3 rounded-2xl text-center font-black text-white uppercase tracking-tighter emergency-alert mx-auto max-w-sm">
+            🚨 EMERGENCY OVERRIDE
+        </div>
+        <div class="glass p-4 flex justify-between items-center">
+            <div class="flex gap-6 text-[10px] text-slate-400 uppercase font-bold">
+                <span>Photo-Type 3D</span>
+                <span>Composite Mesh</span>
+                <span>Sensing: AI- la-SENS</span>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span class="text-xs font-bold text-slate-300 uppercase">System Live</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const lanes = ['North', 'South', 'East', 'West'];
+        const vehicleTypes = {
+            car: { color: 0x3b82f6, pts: 3, speed: 0.5, size: [2, 1, 4] },
+            bus: { color: 0xfacc15, pts: 4, speed: 0.3, size: [2.5, 2, 8] },
+            truck: { color: 0xef4444, pts: 5, speed: 0.25, size: [2.5, 2.5, 10] },
+            bike: { color: 0x10b981, pts: 2, speed: 0.7, size: [0.8, 1, 2] },
+            auto: { color: 0xf97316, pts: 3, speed: 0.45, size: [1.8, 1.2, 3] },
+            ambulance: { color: 0xffffff, pts: 100, speed: 0.8, size: [2.2, 1.8, 6] }
+        };
+
+        const state = {
+            North: { points: 0, status: 'RED', timer: 0 },
+            South: { points: 0, status: 'RED', timer: 0 },
+            East: { points: 0, status: 'RED', timer: 0 },
+            West: { points: 0, status: 'RED', timer: 0 }
+        };
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(80, 100, 80); 
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 1.5);
+        scene.add(hemiLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        dirLight.position.set(20, 50, 20);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x4ade80 }));
+        ground.rotation.x = -Math.PI / 2;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        const roadMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        const roadV = new THREE.Mesh(new THREE.BoxGeometry(24, 0.2, 400), roadMat);
+        roadV.position.y = 0.1;
+        scene.add(roadV);
+        const roadH = new THREE.Mesh(new THREE.BoxGeometry(400, 0.2, 24), roadMat);
+        roadH.position.y = 0.1;
+        scene.add(roadH);
+
+        const zebraMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+        function createZebra(x, z, rot, isVert) {
+            const group = new THREE.Group();
+            for(let i=0; i<6; i++) {
+                // Minimize width: reduced the cross-road dimension from 20 to 12
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(isVert ? 12 : 2, 0.21, isVert ? 2 : 12), 
+                    zebraMat
+                );
+                // tighter spacing for a cleaner look
+                stripe.position.set(
+                    isVert ? 0 : (i * 3 - 7.5), 
+                    0.11, 
+                    isVert ? (i * 3 - 7.5) : 0
+                );
+                group.add(stripe);
+            }
+            group.position.set(x, 0, z);
+            group.rotation.y = rot;
+            scene.add(group);
+        }
+        createZebra(0, -20, 0, true); createZebra(0, 20, 0, true);
+        createZebra(20, 0, Math.PI/2, false); createZebra(-20, 0, Math.PI/2, false);
+
+        function createBuilding(x, z, color) {
+            const body = new THREE.Mesh(new THREE.BoxGeometry(20, 40, 20), new THREE.MeshStandardMaterial({ color }));
+            body.position.set(x, 20, z);
+            body.castShadow = true;
+            scene.add(body);
+        }
+        createBuilding(-60, -60, 0xef4444); createBuilding(60, -60, 0x3b82f6);
+        createBuilding(-60, 60, 0x64748b); createBuilding(60, 60, 0xf97316);
+
+        function createTree(x, z) {
+            const group = new THREE.Group();
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 10), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+            trunk.position.y = 5;
+            group.add(trunk);
+            const foliage = new THREE.Mesh(new THREE.SphereGeometry(8, 16, 16), new THREE.MeshStandardMaterial({ color: 0x166534 }));
+            foliage.position.y = 15;
+            foliage.castShadow = true;
+            group.add(foliage);
+            group.position.set(x, 0, z);
+            scene.add(group);
+        }
+        createTree(-40, -40); createTree(40, -40); createTree(-40, 40); createTree(40, 40);
+
+        const lights = {};
+        function createSignal(lane, x, z, rot) {
+            const group = new THREE.Group();
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 15), new THREE.MeshStandardMaterial({ color: 0x111 }));
+            pole.position.y = 7.5;
+            group.add(pole);
+            const box = new THREE.Mesh(new THREE.BoxGeometry(3, 8, 3), new THREE.MeshStandardMaterial({ color: 0x111 }));
+            box.position.y = 15;
+            group.add(box);
+            const r = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ color: 0x300 }));
+            r.position.set(0, 17, 1.5);
+            group.add(r);
+            const y = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ color: 0x330 }));
+            y.position.set(0, 15, 1.5);
+            group.add(y);
+            const g = new THREE.Mesh(new THREE.SphereGeometry(1), new THREE.MeshBasicMaterial({ color: 0x030 }));
+            g.position.set(0, 13, 1.5);
+            group.add(g);
+            group.position.set(x, 0, z);
+            group.rotation.y = rot;
+            scene.add(group);
+            lights[lane] = { group, red: r, yellow: y, green: g };
+        }
+        createSignal('North', -15, -15, 0); createSignal('South', 15, 15, Math.PI);
+        createSignal('East', 15, -15, -Math.PI/2); createSignal('West', -15, 15, Math.PI/2);
+
+        function createVehicleMesh(typeKey) {
+            const type = vehicleTypes[typeKey];
+            const group = new THREE.Group();
+            
+            // 1. Main Body - Lower chassis
+            const body = new THREE.Mesh(new THREE.BoxGeometry(...type.size), new THREE.MeshStandardMaterial({ color: type.color, roughness: 0.3 }));
+            body.position.y = type.size[1]/2;
+            body.castShadow = true;
+            group.add(body);
+
+            // 2. Enhanced Cabin - Upper part with windshield
+            const cabinWidth = type.size[0] * 0.85;
+            const cabinHeight = type.size[1] * 0.6;
+            const cabinDepth = type.size[2] * 0.4;
+            const cabin = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth, cabinHeight, cabinDepth), new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.6 }));
+            cabin.position.set(0, type.size[1] * 0.8, type.size[2] * 0.1);
+            group.add(cabin);
+
+            // 3. Windshield (Front Glass)
+            const glass = new THREE.Mesh(new THREE.BoxGeometry(cabinWidth + 0.1, cabinHeight * 0.8, 0.1), new THREE.MeshStandardMaterial({ color: 0xeeeeff }));
+            glass.position.set(0, type.size[1] * 0.8, cabinDepth/2 + 0.05);
+            group.add(glass);
+
+            // 4. Detailed Wheels with Hubs
+            const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16);
+            const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111 });
+            const hubGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.41, 8);
+            const hubMat = new THREE.MeshStandardMaterial({ color: 0xcccccc });
+            
+            const wheelPos = [
+                [-type.size[0]/2, 0.5, type.size[2]*0.3], [type.size[0]/2, 0.5, type.size[2]*0.3], 
+                [-type.size[0]/2, 0.5, -type.size[2]*0.3], [type.size[0]/2, 0.5, -type.size[2]*0.3]
+            ];
+            wheelPos.forEach(p => {
+                const w = new THREE.Mesh(wheelGeo, wheelMat);
+                w.rotation.z = Math.PI/2;
+                w.position.set(...p);
+                group.add(w);
+                const h = new THREE.Mesh(hubGeo, hubMat);
+                h.rotation.z = Math.PI/2;
+                h.position.set(...p);
+                group.add(h);
+            });
+
+            // 5. Headlights & Taillights
+            const hlGeo = new THREE.SphereGeometry(0.2);
+            const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffaa });
+            const h1 = new THREE.Mesh(hlGeo, hlMat); h1.position.set(-type.size[0]/2, type.size[1]/2, type.size[2]/2);
+            const h2 = new THREE.Mesh(hlGeo, hlMat); h2.position.set(type.size[0]/2, type.size[1]/2, type.size[2]/2);
+            group.add(h1); group.add(h2);
+
+            const tlGeo = new THREE.BoxGeometry(0.4, 0.2, 0.1);
+            const tlMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+            const t1 = new THREE.Mesh(tlGeo, tlMat); t1.position.set(-type.size[0]/2, type.size[1]/2, -type.size[2]/2);
+            const t2 = new THREE.Mesh(tlGeo, tlMat); t2.position.set(type.size[0]/2, type.size[1]/2, -type.size[2]/2);
+            group.add(t1); group.add(t2);
+
+            // 6. Ambulance Special Features (Siren/Logo)
+            if(typeKey === 'ambulance') {
+                const siren = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+                siren.position.set(0, type.size[1], 0);
+                group.add(siren);
+                // Red Cross on side
+                const cross = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.5), new THREE.MeshBasicMaterial({ color: 0xff0000 }));
+                cross.position.set(type.size[0]/2, type.size[1]/2, 0);
+                group.add(cross);
+            }
+
+            return group;
+        }
+
+        const activeVehicles = [];
+        function spawn() {
+            const lane = lanes[Math.floor(Math.random() * 4)];
+            
+            // Increase ambulance frequency: 20% chance for ambulance, otherwise random
+            const typeKey = Math.random() < 0.2 ? 'ambulance' : Object.keys(vehicleTypes).filter(k => k !== 'ambulance')[Math.floor(Math.random() * 5)];
+            
+            const type = vehicleTypes[typeKey];
+            const mesh = createVehicleMesh(typeKey);
+            let x, z, rot;
+            if(lane === 'North') { x=-5; z=-150; rot=0; }
+            else if(lane === 'South') { x=5; z=150; rot=Math.PI; }
+            else if(lane === 'East') { x=150; z=5; rot=-Math.PI/2; }
+            else { x=-150; z=-5; rot=Math.PI/2; }
+            mesh.position.set(x, 0, z);
+            mesh.rotation.y = rot;
+            scene.add(mesh);
+            activeVehicles.push({ mesh, lane, type: typeKey, pos: 0, speed: type.speed, x, z, rot });
+        }
+
+        function updateSignals() {
+            // Calculate actual points based on waiting vehicles
+            lanes.forEach(l => {
+                let lanePts = 0;
+                activeVehicles.forEach(v => {
+                    if (v.lane === l) {
+                        const stopLine = 138;
+                        // A vehicle is waiting if it's at or behind the stop line
+                        if (v.pos <= stopLine + 2) { 
+                            lanePts += vehicleTypes[v.type].pts;
+                        }
+                    }
+                });
+                state[l].points = lanePts;
+            });
+
+            const ambulance = activeVehicles.find(v => v.type === 'ambulance' && v.pos <= 148);
+            if (ambulance) {
+                const eLane = ambulance.lane;
+                lanes.forEach(l => state[l].status = (l === eLane) ? 'GREEN' : 'RED');
+                state[eLane].points = 100;
+                document.getElementById('emergency-banner').classList.remove('hidden');
+            } else {
+                document.getElementById('emergency-banner').classList.add('hidden');
+                let maxPts = -1;
+                let bestLane = 'North';
+                lanes.forEach(l => {
+                    if(state[l].points > maxPts) {
+                        maxPts = state[l].points;
+                        bestLane = l;
+                    }
+                });
+                lanes.forEach(l => {
+                    state[l].status = (l === bestLane) ? 'GREEN' : 'RED';
+                    if(l === bestLane) state[l].timer = Math.max(5, Math.floor(maxPts / 2));
+                    else state[l].timer = 0;
+                });
+            }
+            lanes.forEach(l => {
+                document.getElementById(`pts-${l}`).innerText = state[l].points;
+                document.getElementById(`timer-${l}`).innerText = `${state[l].timer || 0}s`;
+                const badge = document.getElementById(`status-${l}`);
+                badge.innerText = state[l].status;
+                badge.className = state[l].status === 'GREEN' ? 'text-[9px] font-bold px-1 rounded bg-green-500/20 text-green-400' : 'text-[9px] font-bold px-1 rounded bg-red-500/20 text-red-400';
+                const lgt = lights[l];
+                lgt.red.material.color.set(state[l].status === 'RED' ? 0xff4d4d : 0x300);
+                lgt.green.material.color.set(state[l].status === 'GREEN' ? 0x4dff4d : 0x030);
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            activeVehicles.forEach((v, i) => {
+                const stopLine = 125; 
+                const status = state[v.lane].status;
+                let canMove = true;
+                if (status === 'RED' && v.type !== 'ambulance') {
+                    if (v.pos + v.speed >= stopLine && v.pos <= stopLine) {
+                        v.pos = stopLine;
+                        canMove = false;
+                    }
+                }
+                activeVehicles.forEach(other => {
+                    if (other !== v && other.lane === v.lane) {
+                        const dist = other.pos - v.pos;
+                        // Only care about vehicles in front (pos is distance from spawn)
+                        if (dist > 0 && dist < 12) {
+                            canMove = false;
+                        }
+                    }
+                });
+                if (canMove) v.pos += v.speed;
+                let cx = v.x, cz = v.z;
+                if(v.lane === 'North') cz = v.pos - 150;
+                else if(v.lane === 'South') cz = 150 - v.pos;
+                else if(v.lane === 'East') cx = 150 - v.pos;
+                else cx = v.pos - 150;
+                v.mesh.position.set(cx, 0.8, cz);
+                if(v.pos > 300) {
+                    scene.remove(v.mesh);
+                    activeVehicles.splice(i, 1);
+                }
+            });
+            renderer.render(scene, camera);
+        }
+
+        function init() {
+            setInterval(updateSignals, 6000);
+            setInterval(spawn, 1500);
+            updateSignals();
+            animate();
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        init();
+    </script>
+</body>
+</html>

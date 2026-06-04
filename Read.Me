@@ -1,0 +1,102 @@
+🚦 AI Smart Traffic Management System
+A high-fidelity, full-stack Smart City project that simulates an automated 4-way traffic junction. The system uses Machine Learning (YOLOv8) to detect vehicle density in real-time and dynamically adjusts traffic signals to minimize congestion and prioritize emergency vehicles.
+
+🌟 Key Features
+AI-Driven Density Sensing: Uses YOLOv8 to detect different vehicle types (Cars, Bikes, Buses, Trucks, Ambulances).
+Dynamic Priority Logic: Instead of fixed timers, the lane with the maximum vehicle density (points) is granted the Green signal first.
+Emergency Override: Ambulances are detected as "Max Priority," triggering an immediate Green signal for their lane, overriding all other traffic.
+High-Fidelity 3D Simulation: A "Photo-Type" 3D environment built with Three.js, featuring composite vehicle meshes, realistic lighting, and precision stop-line physics.
+Real-Time Synchronization: Uses Socket.io to bridge the gap between the Python AI engine and the 3D visualization for zero-latency updates.
+Traffic Analytics: All traffic data and signal decisions are logged into MongoDB for long-term urban planning analysis.
+🛠️ Tech Stack
+Frontend: React.js, Three.js (3D Rendering), Tailwind CSS, Socket.io-client.
+Backend: Node.js, Express.js, MongoDB, Socket.io.
+ML Engine: Python, Ultralytics YOLOv8, OpenCV, NumPy.
+📐 System Architecture
+AI Engine (Python) 
+→
+HTTP POST
+HTTP POST
+​
+  Backend (Node.js) 
+→
+Socket.io
+Socket.io
+​
+  Frontend (React/HTML)
+
+AI Engine: Processes camera feeds 
+→
+→ Calculates total points based on vehicle type 
+→
+→ Sends data to backend.
+Backend: Receives data 
+→
+→ Stores in MongoDB 
+→
+→ Runs the priority algorithm 
+→
+→ Emits the signal state (RED/GREEN) via Sockets.
+Frontend: Listens to the socket 
+→
+→ Updates the 3D traffic lights 
+→
+→ Moves vehicles based on signal status.
+📈 Point System (Priority Calculation)
+The system assigns weights to different vehicles to calculate lane priority:
+
+Vehicle Type	Points	Priority
+🏍️ Bike	2	Low
+🚗 Car / 🛺 Auto	3	Medium
+🚌 Bus	4	High
+🚚 Truck	5	High
+🚑 Ambulance	100	Immediate Override
+Formula: 
+Green Signal Duration
+=
+max
+⁡
+(
+5
+s
+,
+Total Points
+/
+2
+)
+Green Signal Duration=max(5s,Total Points/2)
+
+🚀 Installation & Setup
+1. Database Setup
+Ensure MongoDB Community Server is installed and running on localhost:27017.
+
+2. Backend Setup
+Bash
+
+cd backend
+npm install
+node server.js
+3. AI Engine Setup
+Bash
+
+cd ml-engine
+pip install ultralytics opencv-python requests numpy
+python detector.py
+4. Frontend Setup
+Option A: Full React App
+
+Bash
+
+cd frontend
+npm install
+npm start
+Option B: Quick 3D Preview
+Simply open dashboard_preview.html in any modern web browser.
+
+📂 Project Structure
+/backend: Node.js server, Signal logic, and MongoDB schemas.
+/frontend: React components for the analytics dashboard and 3D intersection.
+/ml-engine: Python YOLOv8 detection and traffic wave simulation.
+dashboard_preview.html: High-fidelity standalone 3D visualization.
+📝 License
+Distributed under the MIT License.
