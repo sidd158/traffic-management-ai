@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07111f">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2335d5ff%22/><text x=%2232%22 y=%2244%22 text-anchor=%22middle%22 font-size=%2242%22 font-family=%22Arial%22 font-weight=%22700%22 fill=%22%2307111f%22>F</text></svg>">
+  <title>FlowAI - Traffic Management</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1a2b;
+      --panel-2: #111f32;
+      --line: rgba(148, 163, 184, 0.14);
+      --text: #edf5ff;
+      --muted: #8fa1b7;
+      --cyan: #35d5ff;
+      --green: #43d9a3;
+      --yellow: #ffc75f;
+      --red: #ff6b7d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 74% 12%, rgba(53, 213, 255, 0.08), transparent 23rem),
+        var(--bg);
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    aside {
+      border-right: 1px solid var(--line);
+      background: rgba(7, 17, 31, 0.92);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 34px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      color: #07111f;
+      background: linear-gradient(135deg, var(--cyan), #74ffd7);
+      box-shadow: 0 8px 24px rgba(53, 213, 255, 0.16);
+    }
+
+    nav { display: grid; gap: 6px; }
+
+    nav button {
+      appearance: none;
+      border: 0;
+      width: 100%;
+      border-radius: 8px;
+      padding: 11px 12px;
+      color: var(--muted);
+      background: transparent;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    nav button.active {
+      color: var(--text);
+      background: linear-gradient(90deg, rgba(53, 213, 255, 0.16), rgba(53, 213, 255, 0.04));
+      box-shadow: inset 2px 0 var(--cyan);
+    }
+
+    .operator {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #07111f;
+      background: #dbeafe;
+      font-weight: 800;
+    }
+
+    main { padding: 26px 30px 32px; min-width: 0; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 22px;
+    }
+
+    h1 { margin: 0; font-size: 26px; letter-spacing: -0.7px; }
+    .live-time { color: var(--muted); font-size: 13px; }
+    .live-dot { color: var(--green); margin-right: 6px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(13, 26, 43, 0.9);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+    }
+
+    .metrics { grid-column: span 12; display: grid; grid-template-columns: repeat(4, 1fr); }
+    .metric { padding: 18px 20px; border-right: 1px solid var(--line); }
+    .metric:last-child { border-right: 0; }
+    .metric-label { color: var(--muted); font-size: 12px; margin-bottom: 7px; }
+    .metric-value { font-size: 27px; font-weight: 750; letter-spacing: -1px; }
+    .metric-value small { font-size: 13px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+    .trend { margin-left: 7px; font-size: 12px; color: var(--green); }
+
+    .map-card { grid-column: span 8; min-height: 390px; overflow: hidden; position: relative; }
+    .alerts-card { grid-column: span 4; min-height: 390px; }
+
+    .card-head {
+      height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card-title { font-size: 14px; font-weight: 700; }
+
+    .status {
+      border: 1px solid rgba(67, 217, 163, 0.22);
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: var(--green);
+      background: rgba(67, 217, 163, 0.08);
+      font-size: 11px;
+    }
+
+    .map {
+      height: 335px;
+      position: relative;
+      background:
+        linear-gradient(34deg, transparent 49.4%, rgba(125, 149, 174, 0.12) 49.6%, rgba(125, 149, 174, 0.12) 50.2%, transparent 50.4%),
+        linear-gradient(145deg, transparent 49.4%, rgba(125, 149, 174, 0.10) 49.6%, rgba(125, 149, 174, 0.10) 50.2%, transparent 50.4%);
+      background-size: 150px 150px, 210px 210px;
+    }
+
+    .road {
+      position: absolute;
+      height: 7px;
+      border-radius: 999px;
+      background: #26394f;
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.025);
+    }
+
+    .road.a { width: 82%; left: 8%; top: 31%; transform: rotate(-8deg); }
+    .road.b { width: 72%; left: 15%; top: 68%; transform: rotate(12deg); }
+    .road.c { width: 65%; left: 23%; top: 49%; transform: rotate(-42deg); }
+    .road.d { width: 58%; left: 38%; top: 23%; transform: rotate(58deg); }
+
+    .route {
+      position: absolute;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--cyan);
+      box-shadow: 0 0 13px rgba(53, 213, 255, 0.75);
+    }
+
+    .route.a { width: 30%; left: 8%; top: 31%; transform: rotate(-8deg); }
+    .route.b { width: 26%; left: 55%; top: 38%; transform: rotate(-42deg); }
+
+    .camera {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border: 2px solid #091522;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(67, 217, 163, 0.16);
+    }
+
+    .camera.one { left: 18%; top: 27%; }
+    .camera.two { left: 38%; top: 64%; background: var(--yellow); }
+    .camera.three { left: 72%; top: 21%; }
+    .camera.four { left: 69%; top: 72%; background: var(--red); }
+
+    .legend {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      gap: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(7, 17, 31, 0.92);
+      padding: 8px 10px;
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+
+    .alert-list { padding: 4px 18px 10px; }
+    .alert {
+      display: grid;
+      grid-template-columns: 9px 1fr auto;
+      gap: 10px;
+      align-items: start;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .alert:last-child { border-bottom: 0; }
+    .alert-dot { width: 7px; height: 7px; border-radius: 50%; margin-top: 5px; background: var(--yellow); }
+    .alert-dot.red { background: var(--red); box-shadow: 0 0 8px rgba(255, 107, 125, 0.38); }
+    .alert-dot.green { background: var(--green); }
+    .alert-name { font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+    .alert-meta { color: var(--muted); font-size: 11px; }
+    .alert-time { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+    .analytics-card { grid-column: span 12; min-height: 210px; }
+    .chart {
+      height: 156px;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      padding: 18px 20px 20px;
+    }
+    .bar-wrap { flex: 1; height: 118px; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; }
+    .bar { height: var(--h); border-radius: 4px 4px 1px 1px; background: linear-gradient(180deg, var(--cyan), rgba(53, 213, 255, 0.22)); }
+    .bar-label { color: var(--muted); text-align: center; font-size: 10px; }
+
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 74px minmax(0, 1fr); }
+      aside { padding: 20px 12px; }
+      .brand span:last-child, nav button span, .operator div { display: none; }
+      .brand { justify-content: center; }
+      nav button { text-align: center; }
+      .operator { justify-content: center; }
+      .map-card { grid-column: span 7; }
+      .alerts-card { grid-column: span 5; }
+    }
+
+    @media (max-width: 680px) {
+      .shell { display: block; }
+      aside { display: none; }
+      main { padding: 18px 14px; }
+      .metrics { grid-template-columns: repeat(2, 1fr); }
+      .metric:nth-child(2) { border-right: 0; }
+      .metric:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+      .map-card, .alerts-card { grid-column: span 12; }
+      .map-card { min-height: 330px; }
+      .map { height: 275px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">F</div>
+        <span>FlowAI</span>
+      </div>
+      <nav aria-label="Primary navigation">
+        <button class="active" type="button"><span>Overview</span></button>
+        <button type="button"><span>Live Traffic</span></button>
+        <button type="button"><span>AI Signals</span></button>
+        <button type="button"><span>Incidents</span></button>
+        <button type="button"><span>Analytics</span></button>
+      </nav>
+      <div class="operator">
+        <div class="avatar">TS</div>
+        <div>
+          <strong style="display:block;color:#dbe7f4">Traffic Ops</strong>
+          Central station
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header>
+        <h1>Traffic Overview</h1>
+        <div class="live-time"><span class="live-dot">●</span><span id="clock">Live system</span></div>
+      </header>
+
+      <section class="grid">
+        <div class="card metrics">
+          <div class="metric">
+            <div class="metric-label">Active Vehicles</div>
+            <div class="metric-value">24,892 <span class="trend">+4.8%</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Average Speed</div>
+            <div class="metric-value">42 <small>km/h</small></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Network Flow</div>
+            <div class="metric-value">87<small>%</small> <span class="trend">+2.1%</span></div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Active Incidents</div>
+            <div class="metric-value">12 <small>reported</small></div>
+          </div>
+        </div>
+
+        <div class="card map-card">
+          <div class="card-head">
+            <div class="card-title">Live Network Map</div>
+            <div class="status">AI Optimizing</div>
+          </div>
+          <div class="map" aria-label="Live traffic network map">
+            <div class="road a"></div>
+            <div class="road b"></div>
+            <div class="road c"></div>
+            <div class="road d"></div>
+            <div class="route a"></div>
+            <div class="route b"></div>
+            <span class="camera one"></span>
+            <span class="camera two"></span>
+            <span class="camera three"></span>
+            <span class="camera four"></span>
+            <div class="legend">
+              <span><i style="background:#43d9a3"></i>Normal</span>
+              <span><i style="background:#ffc75f"></i>Slow</span>
+              <span><i style="background:#ff6b7d"></i>Congested</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card alerts-card">
+          <div class="card-head">
+            <div class="card-title">AI Alerts</div>
+            <div style="color:var(--muted);font-size:11px">Latest first</div>
+          </div>
+          <div class="alert-list">
+            <div class="alert">
+              <span class="alert-dot red"></span>
+              <div>
+                <div class="alert-name">Heavy congestion</div>
+                <div class="alert-meta">Central Ave &amp; 4th St</div>
+              </div>
+              <div class="alert-time">2m ago</div>
+            </div>
+            <div class="alert">
+              <span class="alert-dot"></span>
+              <div>
+                <div class="alert-name">Signal delay detected</div>
+                <div class="alert-meta">Intersection C-18</div>
+              </div>
+              <div class="alert-time">8m ago</div>
+            </div>
+            <div class="alert">
+              <span class="alert-dot red"></span>
+              <div>
+                <div class="alert-name">Incident risk rising</div>
+                <div class="alert-meta">Northbound I-95</div>
+              </div>
+              <div class="alert-time">14m ago</div>
+            </div>
+            <div class="alert">
+              <span class="alert-dot green"></span>
+              <div>
+                <div class="alert-name">Flow optimized</div>
+                <div class="alert-meta">East corridor</div>
+              </div>
+              <div class="alert-time">21m ago</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card analytics-card">
+          <div class="card-head">
+            <div class="card-title">Hourly Traffic Volume</div>
+            <div style="color:var(--muted);font-size:11px">Last 12 hours</div>
+          </div>
+          <div class="chart">
+            <div class="bar-wrap"><div class="bar" style="--h:45%"></div><div class="bar-label">6 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:58%"></div><div class="bar-label">7 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:82%"></div><div class="bar-label">8 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:74%"></div><div class="bar-label">9 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:68%"></div><div class="bar-label">10 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:61%"></div><div class="bar-label">11 AM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:65%"></div><div class="bar-label">12 PM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:72%"></div><div class="bar-label">1 PM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:79%"></div><div class="bar-label">2 PM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:88%"></div><div class="bar-label">3 PM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:96%"></div><div class="bar-label">4 PM</div></div>
+            <div class="bar-wrap"><div class="bar" style="--h:84%"></div><div class="bar-label">5 PM</div></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const clock = document.getElementById("clock");
+    function updateClock() {
+      const now = new Date();
+      clock.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    document.querySelectorAll("nav button").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelector("nav button.active")?.classList.remove("active");
+        button.classList.add("active");
+      });
+    });
+  </script>
+</body>
+</html>
